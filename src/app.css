@@ -1844,3 +1844,25 @@ html:has(.composer) .toast {
     padding: 0 3px;
     font-size: 8px;
 }
+
+/* formDialog(): a short form in the sheet. */
+.dialog-form { display: grid; gap: 0; max-height: 70vh; overflow-y: auto; }
+.dialog-form .field textarea { min-height: 96px; }
+.dialog-form .confirm-actions { margin-top: 16px; }
+.field-hint { color: var(--muted); font-size: 13px; }
+.check-field { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; }
+.check-field input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* Request: next action and due date, the customer-replied banner. */
+.next-box { width: 100%; border: 0; font: inherit; color: var(--text); text-align: left; cursor: pointer; display: grid; gap: 4px; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.next-box .next-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+.next-box strong { font-size: 16px; }
+.due.is-overdue { color: var(--red); font-weight: 700; }
+.due.is-today { color: var(--amber); font-weight: 700; }
+.due.is-later { color: var(--muted); }
+.reply-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.reply-banner .btn { flex-shrink: 0; }
+.pill.is-reply { background: var(--blue); color: #fff; box-shadow: none; font-weight: 700; }
+.row-title .pill.is-reply { margin-left: 6px; vertical-align: middle; }
+.offer-item.is-accepted .note-card { box-shadow: 0 0 0 2px var(--green); }
+.request-actions .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
