@@ -39,12 +39,15 @@ classes, restyled in AS Travel red (`#d92128`, the logo's red).
 - **Endpoints used**: `POST/DELETE /users/tokens`, `GET /users/me`,
   `GET /simple-tasks` (`mine`, `assigned_to=none`, `status=active|finished`,
   `q`), `GET /simple-tasks/{id}`, `GET /simple-tasks/options`,
-  `PUT /simple-tasks/{id}/status`, `PUT /simple-tasks/{id}/assignee`,
+  `GET /simple-tasks/follow-ups`, `PUT /simple-tasks/{id}/status`,
+  `POST /simple-tasks/{id}/start|offers|accept|complete|reopen|support`,
+  `PUT /simple-tasks/{id}/follow-up|reply|support-label|spam`,
+  `PUT /simple-tasks/{id}/assignee`,
   `GET /users/notifications`, `GET /users/notifications/unread-count`,
   `POST /users/notifications/{id}/read`, `POST/DELETE /users/push-subscriptions`.
 - **Permissions** (from `/users/me`, admins get `*`): `simpleTasks.list` /
-  `listAll` (the list; listAll adds Unassigned / All), `changeStatus` (Offer
-  sent / Spam / Reopen), `assign` (Assign / Reassign), `receive`,
+  `listAll` (the list; listAll adds Unassigned / All), `changeStatus` (stage
+  buttons, next action, Won / Lost / Resolved, Reopen), `assign` (Assign / Reassign), `receive`,
   `responsible`, `userNotifications.list` (the Notifications tab).
 - **Frame** (`src/App.vue`, `src/store.js`): on every navigation, check the
   session, load `/users/me`, pick the screen from `src/screens.js` and draw it.

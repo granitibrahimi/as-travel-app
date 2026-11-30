@@ -10,6 +10,27 @@ const first = ref(null);
 const picked = ref([]);
 /** textDialog(): the typed text. */
 const text = ref('');
+/** formDialog(): the values by field key (dates as yyyy-mm-dd for the input). */
+const form = ref({});
+const isoDate = (dmy) => {
+    const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(dmy ?? '');
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+};
+const dmyDate = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '');
+    return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+};
+const visibleFields = () => (state.dialog?.fields ?? []).filter((f) => !f.showIf || f.showIf(form.value));
+const formReady = () =>
+    visibleFields().every((f) => !f.required || (f.type === 'checkbox' ? form.value[f.key] === true : String(form.value[f.key] ?? '').trim() !== ''));
+function submitForm() {
+    const values = {};
+    for (const f of visibleFields()) {
+        const v = form.value[f.key];
+        values[f.key] = f.type === 'date' ? dmyDate(v) || null : f.type === 'checkbox' ? Boolean(v) : typeof v === 'string' ? v.trim() : v ?? null;
+    }
+    close(values);
+}
 const allPicked = () => picked.value.length === state.dialog.items.length;
 const toggleAll = () => (picked.value = allPicked() ? [] : state.dialog.items.map((i) => i.key));
 
@@ -35,6 +56,9 @@ watch(
         if (!dialog) return;
         picked.value = [];
         text.value = '';
+        form.value = Object.fromEntries(
+            (dialog.fields ?? []).map((f) => [f.key, f.type === 'date' ? isoDate(f.value) : f.type === 'checkbox' ? Boolean(f.value) : f.value ?? '']),
+        );
         await nextTick();
         (Array.isArray(first.value) ? first.value[0] : first.value)?.focus();
     },
@@ -106,6 +130,42 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                         </button>
                     </div>
                 </template>
+                <form v-else-if="state.dialog.kind === 'form'" class="dialog-form" @submit.prevent="formReady() && submitForm()">
+                    <template v-for="(f, i) in visibleFields()" :key="f.key">
+                        <label v-if="f.type === 'checkbox'" class="check-field">
+                            <input v-model="form[f.key]" type="checkbox" />
+                            <span>{{ f.label }}</span>
+                        </label>
+                        <label v-else class="field">
+                            <span v-if="f.label">{{ f.label }}</span>
+                            <textarea v-if="f.type === 'textarea'" :ref="i === 0 ? 'first' : undefined" v-model="form[f.key]" rows="4" :placeholder="f.placeholder" />
+                            <select v-else-if="f.type === 'select'" v-model="form[f.key]">
+                                <option v-if="!f.required" value="">—</option>
+                                <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+                            </select>
+                            <input
+                                v-else
+                                :ref="i === 0 ? 'first' : undefined"
+                                v-model="form[f.key]"
+                                :type="f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'"
+                                :inputmode="f.type === 'number' ? 'decimal' : undefined"
+                                :step="f.type === 'number' ? 'any' : undefined"
+                                :placeholder="f.placeholder"
+                                :list="f.suggestions ? `dl-${f.key}` : undefined"
+                            />
+                            <datalist v-if="f.suggestions" :id="`dl-${f.key}`">
+                                <option v-for="s in f.suggestions" :key="s" :value="s" />
+                            </datalist>
+                            <small v-if="f.hint" class="field-hint">{{ f.hint }}</small>
+                        </label>
+                    </template>
+                    <div class="confirm-actions">
+                        <button type="button" class="btn btn-secondary" @click="close(null)">{{ state.dialog.cancelLabel }}</button>
+                        <button type="submit" class="btn" :class="state.dialog.danger ? 'btn-confirm-danger' : 'btn-primary'" :disabled="!formReady()">
+                            {{ state.dialog.confirmLabel }}
+                        </button>
+                    </div>
+                </form>
                 <div v-else class="confirm-actions is-stacked">
                     <button
                         v-for="(c, i) in state.dialog.choices"

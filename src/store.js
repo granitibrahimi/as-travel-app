@@ -108,6 +108,19 @@ export function textDialog({ title, message = '', label = '', placeholder = '', 
     });
 }
 
+/**
+ * A small form in the app's sheet. `fields`: [{ key, label, type: 'text' |
+ * 'textarea' | 'number' | 'date' | 'select' | 'checkbox', value?, options?:
+ * [{ value, label }], required?, placeholder?, hint? }]. Dates go in and out
+ * as d.m.Y. Resolves { key: value } on the confirm button, or null.
+ */
+export function formDialog({ title, message = '', fields, confirmLabel = 'Save', cancelLabel = 'Cancel', danger = false }) {
+    return new Promise((resolve) => {
+        state.dialog?.resolve(state.dialog.kind === 'confirm' ? false : null);
+        state.dialog = { kind: 'form', title, message, fields, confirmLabel, cancelLabel, danger, resolve };
+    });
+}
+
 // ── Unread notifications (the "Notifications" tab badge) ────────────────
 
 export async function refreshUnread() {
