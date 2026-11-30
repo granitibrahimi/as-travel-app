@@ -2,11 +2,12 @@
 // /requests/{id} — one customer request: who and how to reach them, what they
 // asked, its stage with the next action and due date, the offers sent, and its
 // history. The buttons follow the board (simpleTasks.changeStatus): New →
-// "I replied" (In conversation) or "Add offer" (Offer sent, follow-up two
-// business days later); Offer sent → "Customer accepted" (Booking pending) or
+// "I replied" (In conversation) or "Add offer" (Offer sent, follow-up due 24
+// hours later); Offer sent → "Customer accepted" (Booking pending) or
 // "Revised offer" (back to In conversation); Booking pending → "Won";
 // Reservation support → "Resolved". Every active request can be "Lost", get a
 // new next action, or be flagged "Customer replied". Completed ones reopen.
+// The due time is always 24 hours after the last action (set by the API).
 // "Spam" is a flag; "Assign" picks the agent (simpleTasks.assign).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import ErrorBox from '../components/ErrorBox.vue';
@@ -63,25 +64,22 @@ const nextActionField = (value, label = 'Next action') => ({
     required: true,
     suggestions: options.value?.next_actions ?? [],
 });
-const dueField = (value, label = 'Due on') => ({ key: 'next_action_due_on', label, type: 'date', value, required: true });
 
 // New → In conversation: the agent has replied and is collecting details.
 const startConversation = () =>
     run('/start', 'POST', {}, 'Moved to In conversation.');
 
 // Add offer: the agent pastes an offer as sent. The request moves to Offer sent
-// with a follow-up two business days later (editable).
+// with "Follow up on offer", due 24 hours later.
 async function addOffer() {
-    const opts = await loadOptions().catch(() => ({}));
     const n = (task.value.offers?.length ?? 0) + 1;
     const values = await formDialog({
         title: `Offer ${n}`,
-        message: `Paste the offer exactly as you sent it to ${task.value.customer_name}.`,
+        message: `Paste the offer exactly as you sent it to ${task.value.customer_name}. Follow-up is due 24 hours from now.`,
         fields: [
             { key: 'offer_text', label: 'Offer sent to the customer', type: 'textarea', placeholder: 'Paste the offer text here…', required: true },
             { key: 'label', label: 'Option name', type: 'text', placeholder: `Option ${String.fromCharCode(64 + n)}` },
             { key: 'price', label: 'Price (EUR)', type: 'number' },
-            { key: 'follow_up_on', label: 'Follow up on', type: 'date', value: opts.offer_follow_up_on ?? '', required: true, hint: 'Suggested: two business days from today.' },
         ],
         confirmLabel: 'Save offer',
     });
@@ -104,7 +102,7 @@ async function acceptOffer() {
         });
         if (picked === null) return;
         offerId = picked;
-    } else if (!(await confirmDialog({ title: 'Customer accepted?', message: 'The request moves to Booking pending with "Confirm booking" due today.', confirmLabel: 'Accepted' }))) {
+    } else if (!(await confirmDialog({ title: 'Customer accepted?', message: 'The request moves to Booking pending with "Confirm booking", due 24 hours from now.', confirmLabel: 'Accepted' }))) {
         return;
     }
     await run('/accept', 'POST', { offer_id: offerId }, 'Moved to Booking pending.');
@@ -116,7 +114,7 @@ async function revisedOffer() {
     const values = await formDialog({
         title: 'Customer wants changes',
         message: 'The request goes back to In conversation. It returns to Offer sent when you add the new offer.',
-        fields: [nextActionField('Prepare revised offer'), dueField(today())],
+        fields: [nextActionField('Prepare revised offer')],
         confirmLabel: 'Back to In conversation',
     });
     if (!values) return;
@@ -135,7 +133,7 @@ async function moveTo() {
     if (picked === null) return;
     const values = await formDialog({
         title: stages.find((s) => s.id === picked).name,
-        fields: [nextActionField(task.value.next_action ?? ''), dueField(task.value.next_action_due_on ?? today())],
+        fields: [nextActionField(task.value.next_action ?? '')],
         confirmLabel: 'Move',
     });
     if (!values) return;
@@ -147,8 +145,8 @@ async function setFollowUp() {
     await loadOptions().catch(() => {});
     const values = await formDialog({
         title: 'Next action',
-        message: 'What happens next on this request, and when.',
-        fields: [nextActionField(task.value.next_action ?? ''), dueField(task.value.next_action_due_on ?? today())],
+        message: 'What happens next on this request. It is due 24 hours after the last action.',
+        fields: [nextActionField(task.value.next_action ?? '')],
     });
     if (!values) return;
     await run('/follow-up', 'PUT', values, 'Next action saved.');
@@ -261,7 +259,6 @@ async function reopen() {
                 options: (options.value?.statuses ?? []).filter((s) => !s.finished && (!isSupport.value || s.id === STATUS.RESERVATION_SUPPORT)).map((s) => ({ value: s.id, label: s.name })),
             },
             nextActionField(isSupport.value ? 'Help customer' : 'Reply to customer'),
-            dueField(today()),
         ],
         confirmLabel: 'Reopen',
     });
@@ -371,10 +368,10 @@ onMounted(async () => {
                     <span>Customer replied<template v-if="task.reply_at"> · {{ task.reply_at }}</template></span>
                     <button v-if="canFlag" type="button" class="btn btn-secondary" :disabled="busy" @click="clearReply">Handled</button>
                 </div>
-                <button v-if="!finished && (task.next_action || task.next_action_due_on)" type="button" class="next-box" :disabled="!canChangeStatus || busy" @click="setFollowUp">
+                <button v-if="!finished && (task.next_action || task.next_action_due_at)" type="button" class="next-box" :disabled="!canChangeStatus || busy" @click="setFollowUp">
                     <span class="next-label">Next action</span>
                     <strong>{{ task.next_action || 'No next action' }}</strong>
-                    <span v-if="task.next_action_due_on" class="due" :class="`is-${task.due_state}`">{{ dueText(task) }}</span>
+                    <span v-if="task.next_action_due_at" class="due" :class="`is-${task.due_state}`">{{ dueText(task) }}</span>
                 </button>
                 <p v-if="task.related_task_id" class="history-sub">Support for booking <a data-link :href="`/requests/${task.related_task_id}`">#{{ task.related_task_id }}</a></p>
             </section>

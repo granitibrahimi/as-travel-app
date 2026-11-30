@@ -26,12 +26,18 @@ export const STATUS_PILL = {
 /** Board stages and outcomes (Modules\SimpleTasks\Enums\SimpleTaskStatus). */
 export const STATUS = { NEW: 1, IN_CONVERSATION: 5, OFFER_SENT: 6, BOOKING_PENDING: 7, RESERVATION_SUPPORT: 8, WON: 10, LOST: 11, RESOLVED: 12 };
 
-/** "Overdue since 28.11.2026" / "Due today" / "Due 02.12.2026" for a request's next action. */
+/**
+ * When a request's next action is due: always 24 hours after the last action
+ * (next_action_due_at, "d.m.Y H:i"). "Overdue since 29.11 18:15" / "Due today
+ * 16:40" / "Due 01.12 09:20".
+ */
 export const dueText = (task) => {
-    if (!task?.next_action_due_on) return '';
-    if (task.due_state === 'overdue') return `Overdue since ${task.next_action_due_on}`;
-    if (task.due_state === 'today') return 'Due today';
-    return `Due ${task.next_action_due_on}`;
+    const due = task?.next_action_due_at;
+    if (!due) return '';
+    const when = `${due.slice(0, 5)} ${due.slice(11, 16)}`;
+    if (task.due_state === 'overdue') return `Overdue since ${when}`;
+    if (task.due_state === 'today') return `Due today ${due.slice(11, 16)}`;
+    return `Due ${when}`;
 };
 
 /** Today as d.m.Y. */

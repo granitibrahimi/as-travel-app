@@ -172,7 +172,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
                             </div>
                             <div v-if="destinationNames(r) || r.specific_hotel" class="row-sub">{{ [r.combo ? 'Combo' : null, destinationNames(r), r.specific_hotel].filter(Boolean).join(' · ') }}</div>
                             <div v-if="r.next_action && !r.status.finished" class="row-sub">
-                                <strong>{{ r.next_action }}</strong><template v-if="r.next_action_due_on"> · <span class="due" :class="`is-${r.due_state}`">{{ dueText(r) }}</span></template>
+                                <strong>{{ r.next_action }}</strong><template v-if="r.next_action_due_at"> · <span class="due" :class="`is-${r.due_state}`">{{ dueText(r) }}</span></template>
                             </div>
                             <div v-if="r.description" class="row-sub request-desc">{{ r.description }}</div>
                             <div class="row-sub">{{ r.created_at }}</div>
@@ -202,7 +202,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
                             </div>
                             <div v-if="destinationNames(r) || r.specific_hotel" class="row-sub">{{ [r.combo ? 'Combo' : null, destinationNames(r), r.specific_hotel].filter(Boolean).join(' · ') }}</div>
                             <div v-if="r.next_action && !r.status.finished" class="row-sub">
-                                <strong>{{ r.next_action }}</strong><template v-if="r.next_action_due_on"> · <span class="due" :class="`is-${r.due_state}`">{{ dueText(r) }}</span></template>
+                                <strong>{{ r.next_action }}</strong><template v-if="r.next_action_due_at"> · <span class="due" :class="`is-${r.due_state}`">{{ dueText(r) }}</span></template>
                             </div>
                             <div v-if="r.description" class="row-sub request-desc">{{ r.description }}</div>
                             <div class="row-sub">{{ r.created_at }}</div>
