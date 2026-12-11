@@ -370,6 +370,7 @@ onMounted(async () => {
                     <span>Customer replied<template v-if="task.reply_at"> · {{ task.reply_at }}</template></span>
                     <button v-if="canFlag" type="button" class="btn btn-secondary" :disabled="busy" @click="clearReply">Handled</button>
                 </div>
+                <p v-if="!finished && !task.reply_pending && task.contact?.whatsapp?.waiting_since" class="history-sub">Waiting for reply from: {{ task.contact?.person?.name || task.customer_name }} · {{ task.contact.whatsapp.waiting_since }}</p>
                 <button v-if="!finished && (task.next_action || task.next_action_due_at)" type="button" class="next-box" :disabled="!canChangeStatus || busy" @click="setFollowUp">
                     <span class="next-label">Next action</span>
                     <strong>{{ task.next_action || 'No next action' }}</strong>
